@@ -1,0 +1,99 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Ellevio verbinden",
+        "description": "Verwende deine Mina-sidor-Anmeldung und Kundennummer. Die Anlagen werden im nächsten Schritt aus deinem Konto ermittelt.",
+        "data": {
+          "email": "E-Mail",
+          "password": "Passwort",
+          "customer_id": "Kundennummer"
+        }
+      },
+      "installations": {
+        "title": "Anlagen auswählen",
+        "description": "Wähle die Anlagen (anläggningar) aus, die importiert werden sollen. Umbenennen kannst du sie später unter Konfigurieren.",
+        "data": {
+          "anlage_ids": "Anlagen"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Ellevio erneut anmelden",
+        "description": "Deine Ellevio-Anmeldung ist abgelaufen oder wurde abgelehnt. Gib deine Zugangsdaten erneut ein.",
+        "data": {
+          "email": "E-Mail",
+          "password": "Passwort"
+        }
+      },
+      "reconfigure": {
+        "title": "Ellevio neu konfigurieren",
+        "description": "Aktualisiere deine Mina-sidor-Anmeldung. Der nächste Schritt listet die Anlagen in deinem Konto auf, damit du sie hinzufügen oder entfernen kannst.",
+        "data": {
+          "email": "E-Mail",
+          "password": "Passwort"
+        }
+      },
+      "reconfigure_installations": {
+        "title": "Anlagen",
+        "description": "Wähle die Anlagen aus, die importiert werden sollen. Nicht ausgewählte Anlagen werden samt ihren Geräten entfernt.",
+        "data": {
+          "anlage_ids": "Anlagen"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Anmeldung bei Ellevio abgelehnt.",
+      "cannot_connect": "Ellevio ist nicht erreichbar.",
+      "no_installations": "Wähle mindestens eine Anlage aus.",
+      "no_installations_found": "Auf diesem Konto wurden keine Verbrauchsanlagen gefunden."
+    },
+    "abort": {
+      "already_configured": "Dieser Kunde ist bereits konfiguriert.",
+      "reauth_successful": "Erneute Anmeldung erfolgreich.",
+      "reconfigure_successful": "Ellevio-Konfiguration aktualisiert."
+    }
+  },
+  "issues": {
+    "installation_gone": {
+      "title": "Anlage nicht mehr verfügbar",
+      "description": "Ellevio liefert keine Daten mehr für {name} ({anlage_id}). Die Anlage wurde vermutlich verlegt, beendet oder aus deinem Konto entfernt. Andere Anlagen werden weiterhin importiert.",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Anlage entfernen",
+            "description": "{name} ({anlage_id}) aus der Integration entfernen? Die zugehörigen Geräte werden gelöscht. Bereits importierte Statistiken bleiben erhalten."
+          }
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Ellevio-Optionen",
+        "description": "Wähle aus, was geändert werden soll.",
+        "menu_options": {
+          "settings": "Importeinstellungen",
+          "rename": "Eine Anlage umbenennen"
+        }
+      },
+      "settings": {
+        "title": "Importeinstellungen",
+        "data": {
+          "backfill_days": "Nachimport-Tage (erster Import)",
+          "refetch_days": "Neu abrufen, Zeitraum (Tage)",
+          "poll_hours": "Abfrageintervall (Stunden)",
+          "supplier_price_per_kwh": "Strompreis des Lieferanten, SEK/kWh (0 = nur Netzentgelte)"
+        }
+      },
+      "rename": {
+        "title": "Anlage umbenennen",
+        "description": "Wähle eine Anlage und gib einen neuen Namen ein. Lass den Namen leer, um ihn auf den Standard zurückzusetzen. Der neue Name gilt für Statistiken und Gerät nach dem nächsten Import.",
+        "data": {
+          "installation": "Anlage",
+          "name": "Neuer Name"
+        }
+      }
+    }
+  }
+}

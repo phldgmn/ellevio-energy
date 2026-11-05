@@ -24,10 +24,11 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import UnitOfEnergy
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from .api import AuthError, EllevioClient, EllevioError
+from .api import AuthError, EllevioClient, EllevioError, InstallationGoneError
 from .const import (
     CONF_ANLAGE_IDS,
     CONF_CUSTOMER_ID,
@@ -61,6 +62,11 @@ _LOGGER = logging.getLogger(__name__)
 def _now() -> datetime:
     """Current UTC time. Single seam so tests can pin the clock."""
     return datetime.now(UTC)
+
+
+def issue_id(anlage_id: str) -> str:
+    """Repair issue ID for an installation Ellevio no longer returns data for."""
+    return f"installation_gone_{anlage_id}"
 
 
 def statistic_id(anlage_id: str) -> str:
@@ -151,13 +157,35 @@ class EllevioCoordinator(DataUpdateCoordinator[None]):
         except EllevioError as err:
             raise UpdateFailed(f"Login failed: {err}") from err
 
+        failures: list[str] = []
         for anlage_id in entry.data[CONF_ANLAGE_IDS]:
             try:
                 await self._import_installation(anlage_id, window)
             except AuthError as err:
                 raise ConfigEntryAuthFailed(str(err)) from err
+            except InstallationGoneError:
+                # Dead installation must not block the others; repair issue offers removal.
+                _LOGGER.warning("Installation %s no longer available at Ellevio", anlage_id)
+                ir.async_create_issue(
+                    self.hass,
+                    DOMAIN,
+                    issue_id(anlage_id),
+                    is_fixable=True,
+                    severity=ir.IssueSeverity.WARNING,
+                    translation_key="installation_gone",
+                    translation_placeholders={
+                        "anlage_id": anlage_id,
+                        "name": display_name(entry, anlage_id),
+                    },
+                    data={"entry_id": entry.entry_id, "anlage_id": anlage_id},
+                )
+                continue
             except EllevioError as err:
-                raise UpdateFailed(f"{anlage_id}: {err}") from err
+                failures.append(f"{anlage_id}: {err}")
+                continue
+            ir.async_delete_issue(self.hass, DOMAIN, issue_id(anlage_id))
+        if failures:
+            raise UpdateFailed("; ".join(failures))
 
     async def _import_installation(self, anlage_id: str, window: tuple[date, date] | None) -> None:
         entry = self.config_entry

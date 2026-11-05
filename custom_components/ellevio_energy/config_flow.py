@@ -14,6 +14,7 @@ from homeassistant.config_entries import (
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers import selector
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
 from homeassistant.helpers.selector import SelectOptionDict
@@ -84,8 +85,10 @@ def _installations_schema(sites: list[DeliverySite], selected: list[str]) -> vol
 
 
 def _remove_devices(hass: HomeAssistant, entry_id: str, anlage_ids: set[str]) -> None:
-    """Drop devices (and their entities) of installations no longer configured."""
+    """Drop devices, entities and repair issues of installations no longer configured."""
     registry = dr.async_get(hass)
+    for anlage_id in anlage_ids:
+        ir.async_delete_issue(hass, DOMAIN, f"installation_gone_{anlage_id}")
     for device in dr.async_entries_for_config_entry(registry, entry_id):
         if any(domain == DOMAIN and ident in anlage_ids for domain, ident in device.identifiers):
             registry.async_remove_device(device.id)

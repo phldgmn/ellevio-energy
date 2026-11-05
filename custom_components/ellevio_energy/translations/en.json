@@ -53,6 +53,20 @@
       "reconfigure_successful": "Ellevio configuration updated."
     }
   },
+  "issues": {
+    "installation_gone": {
+      "title": "Installation no longer available",
+      "description": "Ellevio no longer returns data for {name} ({anlage_id}). It was probably moved, ended or removed from your account. Other installations keep importing.",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Remove installation",
+            "description": "Remove {name} ({anlage_id}) from the integration? Its devices are deleted. Statistics already imported are kept."
+          }
+        }
+      }
+    }
+  },
   "options": {
     "step": {
       "init": {

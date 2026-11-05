@@ -40,6 +40,10 @@ class ApiError(EllevioError):
     """Any other API failure."""
 
 
+class InstallationGoneError(EllevioError):
+    """Ellevio has no data for this installation (moved, ended or removed from the account)."""
+
+
 @dataclass(frozen=True)
 class GridPrices:
     """Ellevio network prices for one installation, as shown on Mina sidor."""
@@ -190,7 +194,9 @@ class EllevioClient:
                 raise AuthError("Ellevio did not return JSON (session expired)")
             payload: dict[str, Any] = await resp.json()
 
-        info = (payload.get("data", {}).get("priceInformation") or {}).get("information") or []
+        if not isinstance(payload, dict):
+            raise ApiError("Unexpected grid price response: not a JSON object")
+        info = ((payload.get("data") or {}).get("priceInformation") or {}).get("information") or []
         found: dict[str, float] = {}
         for item in info:
             label = item.get("label")
@@ -247,18 +253,25 @@ class EllevioClient:
                 raise AuthError("Ellevio did not return JSON (session expired)")
             payload: dict[str, Any] = await resp.json()
 
-        rows = payload.get("data", {}).get("consumptions")
+        # Removed installations return JSON null (or null data), not an HTTP error.
+        if payload is None or (isinstance(payload, dict) and payload.get("data") is None):
+            raise InstallationGoneError(f"no data returned for installation {anlage_id}")
+        data = payload.get("data") if isinstance(payload, dict) else None
+        rows = data.get("consumptions") if isinstance(data, dict) else None
         if not isinstance(rows, list):
             raise ApiError("Unexpected response shape: data.consumptions missing")
-        return [
-            Consumption(
-                start=row["start"],
-                end=row["end"],
-                total=row.get("total"),
-                status=row.get("status"),
-            )
-            for row in rows
-        ]
+        try:
+            return [
+                Consumption(
+                    start=row["start"],
+                    end=row["end"],
+                    total=row.get("total"),
+                    status=row.get("status"),
+                )
+                for row in rows
+            ]
+        except (KeyError, AttributeError, TypeError) as err:
+            raise ApiError(f"Unexpected consumption row shape: {err}") from err
 
     async def async_get_delivery_sites(self, *, customer_id: str) -> list[DeliverySite]:
         """Consumption installations on the account. Needs a session from async_login()."""
